@@ -10,12 +10,25 @@ export type Review = {
   animeId?: number;
 };
 
+export type ReviewInput = Omit<Review, "id" | "createdAt">;
+
 export const KIND_LABELS: Record<ReviewKind, string> = {
   anime: "Anime",
   manga: "Manga",
 };
 
 export const MAX_SCORE = 5;
+export const MAX_COMMENT = 500;
+
+export function isValidReview(input: ReviewInput): boolean {
+  return (
+    input.title.trim() !== "" &&
+    Number.isInteger(input.score) &&
+    input.score >= 1 &&
+    input.score <= MAX_SCORE &&
+    input.comment.length <= MAX_COMMENT
+  );
+}
 
 export function scoreStars(score: number): string {
   return "★".repeat(score) + "☆".repeat(MAX_SCORE - score);

@@ -6,8 +6,13 @@ import {
   useState,
 } from "react";
 
-import { Review } from "@/models/review";
-import { fetchReviews } from "@/services/review-service";
+import { Review, ReviewInput } from "@/models/review";
+import {
+  addReview,
+  fetchReviews,
+  removeReview,
+  updateReview,
+} from "@/services/review-service";
 
 export type ReviewsState =
   | { status: "loading" }
@@ -18,7 +23,18 @@ export type ReviewsContextValue = {
   state: ReviewsState;
   reviews: Review[];
   reload: () => Promise<void>;
+  add: (input: ReviewInput) => Promise<void>;
+  update: (id: string, input: ReviewInput) => Promise<void>;
+  remove: (id: string) => Promise<void>;
 };
+
+async function loadReviews(): Promise<ReviewsState> {
+  try {
+    return { status: "success", reviews: await fetchReviews() };
+  } catch {
+    return { status: "error", message: "Avis indisponibles" };
+  }
+}
 
 export const ReviewsContext = createContext<ReviewsContextValue | null>(null);
 
@@ -26,21 +42,34 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ReviewsState>({ status: "loading" });
 
   const reload = useCallback(async () => {
-    try {
-      setState({ status: "success", reviews: await fetchReviews() });
-    } catch {
-      setState({ status: "error", message: "Avis indisponibles" });
-    }
+    setState(await loadReviews());
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    loadReviews().then(setState);
+  }, []);
+
+  const add = async (input: ReviewInput) => {
+    await addReview(input);
+    await reload();
+  };
+
+  const update = async (id: string, input: ReviewInput) => {
+    await updateReview(id, input);
+    await reload();
+  };
+
+  const remove = async (id: string) => {
+    await removeReview(id);
+    await reload();
+  };
 
   const reviews = state.status === "success" ? state.reviews : [];
 
   return (
-    <ReviewsContext.Provider value={{ state, reviews, reload }}>
+    <ReviewsContext.Provider
+      value={{ state, reviews, reload, add, update, remove }}
+    >
       {children}
     </ReviewsContext.Provider>
   );

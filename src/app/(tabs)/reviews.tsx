@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,17 +10,38 @@ import {
 } from "react-native";
 
 import { ReviewCard } from "@/components/review-card";
+import { ReviewForm } from "@/components/review-form";
 import { useReviews } from "@/hooks/use-reviews";
-import { groupByScore } from "@/models/review";
+import { groupByScore, Review, ReviewInput } from "@/models/review";
 
 export default function ReviewsScreen() {
-  const { state, reload } = useReviews();
+  const { state, reload, add, update, remove } = useReviews();
+  const [editing, setEditing] = useState<Review | null>(null);
+  const [error, setError] = useState("");
 
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
   );
+
+  const save = async (input: ReviewInput) => {
+    if (editing) {
+      await update(editing.id, input);
+      setEditing(null);
+    } else {
+      await add(input);
+    }
+  };
+
+  const confirmRemove = async (id: string) => {
+    try {
+      setError("");
+      await remove(id);
+    } catch {
+      setError("Échec de la suppression.");
+    }
+  };
 
   if (state.status === "loading") {
     return <ActivityIndicator style={styles.center} size="large" />;
@@ -49,7 +70,24 @@ export default function ReviewsScreen() {
         renderSectionHeader={({ section }) => (
           <Text style={styles.section}>{section.title}</Text>
         )}
-        renderItem={({ item }) => <ReviewCard review={item} />}
+        ListHeaderComponent={
+          <>
+            <ReviewForm
+              key={editing?.id ?? "new"}
+              initial={editing}
+              onSubmit={save}
+              onCancel={() => setEditing(null)}
+            />
+            {error !== "" && <Text style={styles.error}>{error}</Text>}
+          </>
+        }
+        renderItem={({ item }) => (
+          <ReviewCard
+            review={item}
+            onEdit={() => setEditing(item)}
+            onDelete={() => confirmRemove(item.id)}
+          />
+        )}
         ListEmptyComponent={
           <Text style={styles.empty}>Aucun avis pour le moment.</Text>
         }
@@ -76,5 +114,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pressed: { opacity: 0.7 },
+  error: { color: "#B91C1C", marginBottom: 8 },
   buttonLabel: { color: "#FFFFFF", fontWeight: "700" },
 });
