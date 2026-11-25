@@ -42,13 +42,10 @@ export default function WatchlistScreen() {
         data={watchlist}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          {/* Un appui sur l'élément ouvre la page de détail avec l'ID de l'animé */}
-          <Link href={`/anime/${item.animeId}`} asChild>
-            <Pressable style={styles.card}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardStatus}>Statut : {item.status}</Text>
-            </Pressable>
-          </Link>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{item.title}</Text>
+            <Text style={styles.cardStatus}>Statut : {item.status}</Text>
+          </View>
         )}
         ListEmptyComponent={
           <Text style={styles.emptyText}>Votre watchlist est vide.</Text>
