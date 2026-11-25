@@ -1,10 +1,16 @@
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { AnimeCard } from "../components/AnimeCard";
-import { FilterBar } from "../components/FilterBar";
-import { LoadMoreFooter } from "../components/LoadMoreFooter";
-import { StatusMessage } from "../components/StatusMessage";
-import { useAnimeFilters } from "../hooks/useAnimeFilters";
-import { useAnimes } from "../hooks/useAnimes";
+import { AnimeCard } from "@/components/AnimeCard";
+import { FilterBar } from "@/components/FilterBar";
+import { LoadMoreFooter } from "@/components/LoadMoreFooter";
+import { StatusMessage } from "@/components/StatusMessage";
+import { useAnimeFilters } from "@/hooks/useAnimeFilters";
+import { useAnimes } from "@/hooks/useAnimes";
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 export default function CatalogScreen() {
   const { width } = useWindowDimensions();

@@ -1,6 +1,6 @@
+import { Anime } from "@/models/anime";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Anime } from "../models/anime";
 
 type Props = { anime: Anime; onPress?: () => void };
 
@@ -10,7 +10,11 @@ export function AnimeCard({ anime, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Image source={{ uri: anime.imageUrl }} style={styles.image} contentFit="cover" />
+      <Image
+        source={{ uri: anime.imageUrl }}
+        style={styles.image}
+        contentFit="cover"
+      />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>
           {anime.title}

@@ -1,6 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ANIME_FORMATS } from "../data/formats";
-import { AnimeFilters } from "../models/anime";
+import { ANIME_FORMATS } from "@/data/formats";
+import { AnimeFilters } from "@/models/anime";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 type Props = {
   filters: AnimeFilters;
