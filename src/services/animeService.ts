@@ -1,0 +1,85 @@
+import { ANIME_FORMATS } from "../data/formats";
+import { Anime, AnimeFormat } from "../models/anime";
+
+export const PAGE_SIZE = 20; // maximum accepté par Kitsu
+
+const BASE_URL = "https://kitsu.app/api/edge/anime";
+
+function buildUrl(offset: number): string {
+  return `${BASE_URL}?page%5Blimit%5D=${PAGE_SIZE}&page%5Boffset%5D=${offset}&sort=popularityRank&include=genres`;
+}
+
+// Types de la réponse Kitsu (format JSON:API) : uniquement les champs utilisés
+type KitsuAnime = {
+  id: string;
+  attributes: {
+    canonicalTitle: string;
+    titles: { en?: string | null };
+    synopsis: string | null;
+    subtype: string | null;
+    episodeCount: number | null;
+    averageRating: string | null;
+    posterImage: { small?: string; medium?: string } | null;
+  };
+  relationships: { genres?: { data: { id: string }[] } };
+};
+
+type KitsuIncluded = { id: string; type: string; attributes: { name?: string } };
+
+type KitsuResponse = {
+  data: KitsuAnime[];
+  included?: KitsuIncluded[];
+  links?: { next?: string }; // absent sur la dernière page
+};
+
+export type AnimePage = { items: Anime[]; hasMore: boolean };
+
+function toFormat(value: string | null): AnimeFormat {
+  const found = ANIME_FORMATS.find((f) => f.toLowerCase() === (value ?? "").toLowerCase());
+  return found ?? "Other";
+}
+
+function toAnime(dto: KitsuAnime, genreNames: Map<string, string>): Anime {
+  const a = dto.attributes;
+  const rating = a.averageRating ? Number(a.averageRating) / 10 : undefined;
+
+  return {
+    id: Number(dto.id),
+    title: a.titles.en ?? a.canonicalTitle,
+    format: toFormat(a.subtype),
+    synopsis: a.synopsis ?? "Pas de synopsis disponible.",
+    imageUrl: a.posterImage?.medium ?? a.posterImage?.small ?? "",
+    genres: (dto.relationships.genres?.data ?? [])
+      .map((g) => genreNames.get(g.id))
+      .filter((name): name is string => name !== undefined),
+    episodes: a.episodeCount ?? undefined,
+    score: rating !== undefined ? Math.round(rating * 10) / 10 : undefined,
+  };
+}
+
+export async function fetchAnimesPage(offset: number): Promise<AnimePage> {
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(offset), {
+      headers: { Accept: "application/vnd.api+json" },
+    });
+  } catch {
+    throw new Error("Impossible de joindre l'API Kitsu. Vérifie ta connexion.");
+  }
+  if (!response.ok) {
+    throw new Error(`Erreur API Kitsu (${response.status})`);
+  }
+  const body = (await response.json()) as KitsuResponse;
+
+  const genreNames = new Map<string, string>();
+  for (const item of body.included ?? []) {
+    if (item.type === "genres" && item.attributes.name) {
+      genreNames.set(item.id, item.attributes.name);
+    }
+  }
+
+  return {
+    items: body.data.map((dto) => toAnime(dto, genreNames)),
+    hasMore: Boolean(body.links?.next),
+  };
+}
