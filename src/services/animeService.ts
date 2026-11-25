@@ -5,8 +5,38 @@ export const PAGE_SIZE = 20; // maximum accepté par Kitsu
 
 const BASE_URL = "https://kitsu.app/api/edge/anime";
 
-function buildUrl(offset: number): string {
-  return `${BASE_URL}?page%5Blimit%5D=${PAGE_SIZE}&page%5Boffset%5D=${offset}&sort=popularityRank&include=genres`;
+export type PageRequest = {
+  offset: number;
+  query: string;
+  format: AnimeFormat | "all";
+};
+
+// Valeur attendue par Kitsu pour chaque format du modèle
+const SUBTYPE_PARAM: Record<AnimeFormat, string> = {
+  TV: "TV",
+  Movie: "movie",
+  OVA: "OVA",
+  ONA: "ONA",
+  Special: "special",
+  Other: "music",
+};
+
+function buildUrl({ offset, query, format }: PageRequest): string {
+  const parts = [
+    `page%5Blimit%5D=${PAGE_SIZE}`,
+    `page%5Boffset%5D=${offset}`,
+    "include=genres",
+  ];
+  const text = query.trim();
+  if (text) {
+    parts.push(`filter%5Btext%5D=${encodeURIComponent(text)}`);
+  } else {
+    parts.push("sort=popularityRank");
+  }
+  if (format !== "all") {
+    parts.push(`filter%5Bsubtype%5D=${SUBTYPE_PARAM[format]}`);
+  }
+  return `${BASE_URL}?${parts.join("&")}`;
 }
 
 // Types de la réponse Kitsu (format JSON:API) : uniquement les champs utilisés
@@ -57,10 +87,10 @@ function toAnime(dto: KitsuAnime, genreNames: Map<string, string>): Anime {
   };
 }
 
-export async function fetchAnimesPage(offset: number): Promise<AnimePage> {
+export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> {
   let response: Response;
   try {
-    response = await fetch(buildUrl(offset), {
+    response = await fetch(buildUrl(request), {
       headers: { Accept: "application/vnd.api+json" },
     });
   } catch {

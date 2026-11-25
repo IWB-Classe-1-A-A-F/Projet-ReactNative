@@ -10,9 +10,8 @@ export default function CatalogScreen() {
   const { width } = useWindowDimensions();
   const numColumns = width >= 900 ? 3 : width >= 600 ? 2 : 1; // grille / liste
 
-  const { state, reload, loadMore } = useAnimes();
-  const items = state.status === "success" ? state.data : [];
-  const { filters, updateFilters, filtered } = useAnimeFilters(items);
+  const { filters, updateFilters } = useAnimeFilters();
+  const { state, reload, loadMore } = useAnimes(filters);
 
   return (
     <View style={styles.screen}>
@@ -30,7 +29,7 @@ export default function CatalogScreen() {
       {state.status === "success" && (
         <FlatList
           key={numColumns} // obligatoire quand numColumns change
-          data={filtered}
+          data={state.data}
           numColumns={numColumns}
           keyExtractor={(a) => String(a.id)}
           renderItem={({ item }) => (
