@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 export const unstable_settings = { anchor: "(tabs)" };
 
+
 export default function RootLayout() {
     return (
         <AuthProvider>
@@ -14,7 +15,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-    const { user, initializing } = useAuth(); // ✅ ici on est bien dans le Provider
+    const { user, initializing } = useAuth();
 
     if (initializing) {
         return (
