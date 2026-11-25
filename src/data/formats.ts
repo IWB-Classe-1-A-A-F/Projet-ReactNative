@@ -1,0 +1,1 @@
+export const ANIME_FORMATS = ["TV", "Movie", "OVA", "ONA", "Special", "Other"] as const;
