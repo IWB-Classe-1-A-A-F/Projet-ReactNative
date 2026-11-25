@@ -1,4 +1,5 @@
 import { AuthProvider } from "@/context/auth-context";
+import { ReviewsProvider } from "@/context/reviews-context";
 import { useAuth } from "@/hooks/use-auth";
 import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
@@ -9,7 +10,9 @@ export const unstable_settings = { anchor: "(tabs)" };
 export default function RootLayout() {
     return (
         <AuthProvider>
-            <RootStack />
+            <ReviewsProvider>
+                <RootStack />
+            </ReviewsProvider>
         </AuthProvider>
     );
 }
