@@ -7,6 +7,7 @@ export type WatchlistItem = {
   status: WatchlistStatus;
   title: string;
   addDate: string;
+  imageUrl?: string;
 };
 
 export type WatchlistFilters = {
@@ -29,3 +30,16 @@ export function matchStatus(
     itemStatus.status === "tous" || item.status === itemStatus.status;
   return matchSearch && matchStatus;
 }
+export const WATCHLIST_STATUSES: WatchlistStatus[] = [
+  "a voir",
+  "en cours",
+  "terminé",
+  "abandonné",
+];
+
+export const STATUS_CONFIG: Record<WatchlistStatus, { label: string; color: string }> = {
+  "a voir": { label: "À voir", color: "#4f46e5" },
+  "en cours": { label: "En cours", color: "#d97706" },
+  "terminé": { label: "Terminé", color: "#059669" },
+  "abandonné": { label: "Abandonné", color: "#6b7280" },
+};

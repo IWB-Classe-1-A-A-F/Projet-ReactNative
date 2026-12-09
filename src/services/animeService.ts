@@ -113,3 +113,37 @@ export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> 
     hasMore: Boolean(body.links?.next),
   };
 }
+
+type KitsuSingleResponse = {
+  data: KitsuAnime;
+  included?: KitsuIncluded[];
+};
+
+function buildGenreMap(included: KitsuIncluded[] = []): Map<string, string> {
+  const genreNames = new Map<string, string>();
+  for (const item of included) {
+    if (item.type === "genres" && item.attributes.name) {
+      genreNames.set(item.id, item.attributes.name);
+    }
+  }
+  return genreNames;
+}
+
+export async function fetchAnimeById(id: number): Promise<Anime> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}/${id}?include=genres`, {
+      headers: { Accept: "application/vnd.api+json" },
+    });
+  } catch {
+    throw new Error("Impossible de joindre l'API Kitsu. Vérifie ta connexion.");
+  }
+  if (response.status === 404) {
+    throw new Error("Cet anime est introuvable.");
+  }
+  if (!response.ok) {
+    throw new Error(`Erreur API Kitsu (${response.status})`);
+  }
+  const body = (await response.json()) as KitsuSingleResponse;
+  return toAnime(body.data, buildGenreMap(body.included));
+}
