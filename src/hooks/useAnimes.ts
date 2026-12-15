@@ -42,7 +42,7 @@ export function useAnimes(filters: AnimeFilters) {
   const state = useMemo<AnimesState>(
     () => (stored && stored.key === key ? stored.value : { status: "loading" }),
     [stored, key]
-    );
+        );
   // Première page de la requête courante
   useEffect(() => {
     let cancelled = false;
