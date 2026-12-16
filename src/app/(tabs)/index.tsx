@@ -18,6 +18,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CatalogScreen() {
   const router = useRouter();
@@ -42,16 +43,22 @@ export default function CatalogScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    // edges={["top"]} : évite la barre d'état ; le bas est géré par la barre d'onglets
+    <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>AnimeVerse</Text>
-        <ReviewsBadge />
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1}>
+            AnimeVerse
+          </Text>
+          <ReviewsBadge />
+        </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Ajouter un anime"
           onPress={() => router.push("/add")}
           style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
         >
-          <Text style={styles.addButtonText}>+ Ajouter un anime</Text>
+          <Text style={styles.addButtonText}>+ Ajouter</Text>
         </Pressable>
       </View>
 
@@ -95,7 +102,7 @@ export default function CatalogScreen() {
           contentContainerStyle={styles.list}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -105,10 +112,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 12,
   },
-  title: { fontSize: 24, fontWeight: "800", color: "#111827" },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1, // laisse la place au bouton
+  },
+  title: { fontSize: 24, fontWeight: "800", color: "#111827", flexShrink: 1 },
   addButton: {
     backgroundColor: "#4f46e5",
     paddingHorizontal: 14,
