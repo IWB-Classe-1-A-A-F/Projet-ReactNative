@@ -1,4 +1,5 @@
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useRouter } from "expo-router";
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AnimeCard } from "../components/AnimeCard";
 import { FilterBar } from "../components/FilterBar";
 import { LoadMoreFooter } from "../components/LoadMoreFooter";
@@ -7,18 +8,25 @@ import { useAnimeFilters } from "../hooks/useAnimeFilters";
 import { useAnimes } from "../hooks/useAnimes";
 
 export default function CatalogScreen() {
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const numColumns = width >= 900 ? 3 : width >= 600 ? 2 : 1; // grille / liste
 
-  const { state, reload, loadMore } = useAnimes();
-  const items = state.status === "success" ? state.data : [];
-  const { filters, updateFilters, filtered } = useAnimeFilters(items);
+  const { filters, updateFilters } = useAnimeFilters();
+  const { state, reload, loadMore } = useAnimes(filters);
 
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title}>AnimeVerse</Text>
         {/* Partie C : badge « ★ n favoris » ici */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/add")}
+          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.addButtonText}>+ Ajouter un anime</Text>
+        </Pressable>
       </View>
 
       <FilterBar filters={filters} onChange={updateFilters} />
@@ -30,7 +38,7 @@ export default function CatalogScreen() {
       {state.status === "success" && (
         <FlatList
           key={numColumns} // obligatoire quand numColumns change
-          data={filtered}
+          data={state.data}
           numColumns={numColumns}
           keyExtractor={(a) => String(a.id)}
           renderItem={({ item }) => (
@@ -62,7 +70,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     padding: 16,
+    gap: 12,
   },
   title: { fontSize: 24, fontWeight: "800", color: "#111827" },
+  addButton: {
+    backgroundColor: "#4f46e5",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  pressed: { opacity: 0.7 },
+  addButtonText: { color: "#fff", fontWeight: "600" },
   list: { padding: 8 },
 });
