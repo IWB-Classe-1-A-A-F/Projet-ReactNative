@@ -44,3 +44,8 @@ export async function fetchCustomAnimeById(id: number): Promise<Anime | null> {
   const snap = await getDoc(doc(db, COLLECTION, String(id)));
   return snap.exists() ? (snap.data() as Anime) : null;
 }
+
+// Les animes ajoutés ont un id = timestamp (13 chiffres), les id Kitsu sont bien plus petits
+export function isCustomAnimeId(id: number): boolean {
+  return id >= 1_000_000_000_000;
+}

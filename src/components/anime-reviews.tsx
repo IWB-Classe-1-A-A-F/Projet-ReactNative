@@ -5,6 +5,7 @@ import { ReviewCard } from "@/components/review-card";
 import { ReviewForm } from "@/components/review-form";
 import { StatusMessage } from "@/components/StatusMessage";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useReviews } from "@/hooks/use-reviews";
 import {
   averageScore,
@@ -13,13 +14,16 @@ import {
   ReviewedAnime,
   ReviewInput,
 } from "@/models/review";
-import { fetchAnimeReviews } from "@/services/review-service";
+import { fetchAnimeReviews, removeReview } from "@/services/review-service";
+import { confirmDestructive } from "@/utils/confirm";
 
 type AnimeReviewsProps = { anime: ReviewedAnime };
 
 // Avis de tous les utilisateurs sur un anime, avec le CRUD de l'avis de l'utilisateur connecté
+// et la suppression de n'importe quel avis pour un admin
 export function AnimeReviews({ anime }: AnimeReviewsProps) {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   const { add, update, remove } = useReviews();
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -64,9 +68,30 @@ export function AnimeReviews({ anime }: AnimeReviewsProps) {
 
   const removeMine = async () => {
     if (!mine) return;
+    const ok = await confirmDestructive(
+      "Supprimer mon avis ?",
+      "Ton avis sera supprimé définitivement.",
+    );
+    if (!ok) return;
     try {
       setError("");
-      await remove(mine.id);
+      await remove(mine.id); // passe par le contexte pour mettre à jour le badge « n avis »
+      await load();
+    } catch {
+      setError("Échec de la suppression.");
+    }
+  };
+
+  // Admin : supprime l'avis d'un autre utilisateur (autorisé par les règles Firestore)
+  const removeOther = async (review: Review) => {
+    const ok = await confirmDestructive(
+      "Supprimer cet avis ?",
+      `L'avis de ${review.author} sera supprimé définitivement.`,
+    );
+    if (!ok) return;
+    try {
+      setError("");
+      await removeReview(review.id);
       await load();
     } catch {
       setError("Échec de la suppression.");
@@ -99,7 +124,12 @@ export function AnimeReviews({ anime }: AnimeReviewsProps) {
       {error !== "" && <Text style={styles.error}>{error}</Text>}
 
       {others.map((review) => (
-        <ReviewCard key={review.id} review={review} heading={review.author} />
+        <ReviewCard
+          key={review.id}
+          review={review}
+          heading={review.author}
+          onDelete={isAdmin ? () => removeOther(review) : undefined}
+        />
       ))}
       {reviews.length === 0 && (
         <Text style={styles.empty}>Personne n&apos;a encore donné son avis.</Text>

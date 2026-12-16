@@ -1,5 +1,6 @@
 import { ANIME_FORMATS } from "../data/formats";
 import { Anime, AnimeFormat } from "../models/anime";
+import { fetchHiddenAnimeIds } from "./admin-service";
 import { fetchCustomAnimeById, fetchCustomAnimes } from "./customAnimeService";
 
 export const PAGE_SIZE = 20; // maximum accepté par Kitsu
@@ -118,15 +119,17 @@ async function fetchKitsuPage(request: PageRequest): Promise<AnimePage> {
   };
 }
 
-// Catalogue = animes ajoutés (Firestore) en tête de la 1re page, puis Kitsu
+// Catalogue = animes ajoutés (Firestore) en tête de la 1re page, puis Kitsu, sans les animes masqués
 export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> {
-  const [kitsuPage, customs] = await Promise.all([
+  const [kitsuPage, customs, hidden] = await Promise.all([
     fetchKitsuPage(request),
     request.offset === 0
       ? fetchCustomAnimes(request).catch(() => [] as Anime[]) // Firestore en panne ≠ catalogue cassé
       : Promise.resolve([] as Anime[]),
+    fetchHiddenAnimeIds().catch(() => new Set<number>()),
   ]);
-  return { items: [...customs, ...kitsuPage.items], hasMore: kitsuPage.hasMore };
+  const items = [...customs, ...kitsuPage.items].filter((a) => !hidden.has(a.id));
+  return { items, hasMore: kitsuPage.hasMore };
 }
 
 type KitsuSingleResponse = {
