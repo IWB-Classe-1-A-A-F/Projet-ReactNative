@@ -1,5 +1,7 @@
 import { ANIME_FORMATS } from "../data/formats";
 import { Anime, AnimeFormat } from "../models/anime";
+import { fetchHiddenAnimeIds } from "./admin-service";
+import { fetchCustomAnimeById, fetchCustomAnimes } from "./customAnimeService";
 
 export const PAGE_SIZE = 20; // maximum accepté par Kitsu
 
@@ -87,7 +89,17 @@ function toAnime(dto: KitsuAnime, genreNames: Map<string, string>): Anime {
   };
 }
 
-export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> {
+function buildGenreMap(included: KitsuIncluded[] = []): Map<string, string> {
+  const genreNames = new Map<string, string>();
+  for (const item of included) {
+    if (item.type === "genres" && item.attributes.name) {
+      genreNames.set(item.id, item.attributes.name);
+    }
+  }
+  return genreNames;
+}
+
+async function fetchKitsuPage(request: PageRequest): Promise<AnimePage> {
   let response: Response;
   try {
     response = await fetch(buildUrl(request), {
@@ -101,17 +113,23 @@ export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> 
   }
   const body = (await response.json()) as KitsuResponse;
 
-  const genreNames = new Map<string, string>();
-  for (const item of body.included ?? []) {
-    if (item.type === "genres" && item.attributes.name) {
-      genreNames.set(item.id, item.attributes.name);
-    }
-  }
-
   return {
-    items: body.data.map((dto) => toAnime(dto, genreNames)),
+    items: body.data.map((dto) => toAnime(dto, buildGenreMap(body.included))),
     hasMore: Boolean(body.links?.next),
   };
+}
+
+// Catalogue = animes ajoutés (Firestore) en tête de la 1re page, puis Kitsu, sans les animes masqués
+export async function fetchAnimesPage(request: PageRequest): Promise<AnimePage> {
+  const [kitsuPage, customs, hidden] = await Promise.all([
+    fetchKitsuPage(request),
+    request.offset === 0
+      ? fetchCustomAnimes(request).catch(() => [] as Anime[]) // Firestore en panne ≠ catalogue cassé
+      : Promise.resolve([] as Anime[]),
+    fetchHiddenAnimeIds().catch(() => new Set<number>()),
+  ]);
+  const items = [...customs, ...kitsuPage.items].filter((a) => !hidden.has(a.id));
+  return { items, hasMore: kitsuPage.hasMore };
 }
 
 type KitsuSingleResponse = {
@@ -119,17 +137,11 @@ type KitsuSingleResponse = {
   included?: KitsuIncluded[];
 };
 
-function buildGenreMap(included: KitsuIncluded[] = []): Map<string, string> {
-  const genreNames = new Map<string, string>();
-  for (const item of included) {
-    if (item.type === "genres" && item.attributes.name) {
-      genreNames.set(item.id, item.attributes.name);
-    }
-  }
-  return genreNames;
-}
-
 export async function fetchAnimeById(id: number): Promise<Anime> {
+  // Un anime ajouté n'existe pas chez Kitsu : on regarde d'abord dans Firestore
+  const custom = await fetchCustomAnimeById(id).catch(() => null);
+  if (custom) return custom;
+
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}/${id}?include=genres`, {
