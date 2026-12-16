@@ -1,28 +1,25 @@
-export type ReviewKind = "anime" | "manga";
+import { Anime } from "@/models/anime";
 
 export type Review = {
-  id: string;
-  title: string;
-  kind: ReviewKind;
+  id: string; // `${userId}_${animeId}` : un seul avis par utilisateur et par anime
+  userId: string;
+  author: string; // partie avant le @ de l'e-mail, affichée aux autres utilisateurs
+  animeId: number;
+  title: string; // titre de l'anime, pour l'onglet "Mes avis"
   score: number;
   comment: string;
   createdAt: number;
-  animeId?: number;
 };
 
-export type ReviewInput = Omit<Review, "id" | "createdAt">;
+export type ReviewInput = Pick<Review, "score" | "comment">;
 
-export const KIND_LABELS: Record<ReviewKind, string> = {
-  anime: "Anime",
-  manga: "Manga",
-};
+export type ReviewedAnime = Pick<Anime, "id" | "title">;
 
 export const MAX_SCORE = 5;
 export const MAX_COMMENT = 500;
 
 export function isValidReview(input: ReviewInput): boolean {
   return (
-    input.title.trim() !== "" &&
     Number.isInteger(input.score) &&
     input.score >= 1 &&
     input.score <= MAX_SCORE &&
@@ -32,6 +29,11 @@ export function isValidReview(input: ReviewInput): boolean {
 
 export function scoreStars(score: number): string {
   return "★".repeat(score) + "☆".repeat(MAX_SCORE - score);
+}
+
+export function averageScore(reviews: Review[]): number {
+  const total = reviews.reduce((sum, review) => sum + review.score, 0);
+  return Math.round((total / reviews.length) * 10) / 10;
 }
 
 export type ReviewSection = { title: string; data: Review[] };

@@ -6,10 +6,11 @@ import {
   useState,
 } from "react";
 
-import { Review, ReviewInput } from "@/models/review";
+import { useAuth } from "@/hooks/use-auth";
+import { Review, ReviewedAnime, ReviewInput } from "@/models/review";
 import {
   addReview,
-  fetchReviews,
+  fetchUserReviews,
   removeReview,
   updateReview,
 } from "@/services/review-service";
@@ -19,18 +20,20 @@ export type ReviewsState =
   | { status: "error"; message: string }
   | { status: "success"; reviews: Review[] };
 
+// Avis de l'utilisateur connecté (onglet "Mes avis" et badge de l'accueil)
 export type ReviewsContextValue = {
   state: ReviewsState;
   reviews: Review[];
   reload: () => Promise<void>;
-  add: (input: ReviewInput) => Promise<void>;
+  add: (anime: ReviewedAnime, input: ReviewInput) => Promise<void>;
   update: (id: string, input: ReviewInput) => Promise<void>;
   remove: (id: string) => Promise<void>;
 };
 
-async function loadReviews(): Promise<ReviewsState> {
+async function loadReviews(userId?: string): Promise<ReviewsState> {
+  if (!userId) return { status: "success", reviews: [] };
   try {
-    return { status: "success", reviews: await fetchReviews() };
+    return { status: "success", reviews: await fetchUserReviews(userId) };
   } catch {
     return { status: "error", message: "Avis indisponibles" };
   }
@@ -39,18 +42,25 @@ async function loadReviews(): Promise<ReviewsState> {
 export const ReviewsContext = createContext<ReviewsContextValue | null>(null);
 
 export function ReviewsProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userId = user?.uid;
   const [state, setState] = useState<ReviewsState>({ status: "loading" });
 
   const reload = useCallback(async () => {
-    setState(await loadReviews());
-  }, []);
+    setState(await loadReviews(userId));
+  }, [userId]);
 
   useEffect(() => {
-    loadReviews().then(setState);
-  }, []);
+    let active = true; // ignore la réponse si l'utilisateur a changé entre-temps
+    loadReviews(userId).then((next) => active && setState(next));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
-  const add = async (input: ReviewInput) => {
-    await addReview(input);
+  const add = async (anime: ReviewedAnime, input: ReviewInput) => {
+    if (!user) throw new Error("Utilisateur non connecté");
+    await addReview(user, anime, input);
     await reload();
   };
 

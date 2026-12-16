@@ -40,6 +40,19 @@ export default function TabsLayout() {
                 }}
             />
             <Tabs.Screen
+                name="reviews"
+                options={{
+                    title: "Mes avis",
+                    tabBarIcon: ({ color, size }) => (
+                        <Ionicons
+                            name="star-outline"
+                            size={size}
+                            color={typeof color === "string" ? color : "#000"}
+                        />
+                    ),
+                }}
+            />
+            <Tabs.Screen
                 name="account"
                 options={{
                     title: "Compte",
