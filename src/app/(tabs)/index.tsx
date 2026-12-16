@@ -1,6 +1,7 @@
 import { AnimeCard } from "@/components/AnimeCard";
 import { FilterBar } from "@/components/FilterBar";
 import { LoadMoreFooter } from "@/components/LoadMoreFooter";
+import { ReviewsBadge } from "@/components/reviews-badge";
 import { StatusMessage } from "@/components/StatusMessage";
 import { useAuth } from "@/hooks/use-auth";
 import { useAnimeFilters } from "@/hooks/useAnimeFilters";
@@ -42,7 +43,7 @@ export default function CatalogScreen() {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title}>AnimeVerse</Text>
-        {/* Partie C : badge « ★ n favoris » ici */}
+        <ReviewsBadge />
       </View>
 
       <FilterBar filters={filters} onChange={updateFilters} />

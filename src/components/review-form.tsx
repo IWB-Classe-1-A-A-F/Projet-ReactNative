@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import {
+  isValidReview,
+  MAX_COMMENT,
+  MAX_SCORE,
+  Review,
+  ReviewInput,
+} from "@/models/review";
+
+type ReviewFormProps = {
+  initial: Review | null;
+  onSubmit: (input: ReviewInput) => Promise<void>;
+  onCancel: () => void;
+};
+
+const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1);
+
+export function ReviewForm({ initial, onSubmit, onCancel }: ReviewFormProps) {
+  const [score, setScore] = useState(initial?.score ?? 0);
+  const [comment, setComment] = useState(initial?.comment ?? "");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const submit = async () => {
+    const input: ReviewInput = { score, comment: comment.trim() };
+    if (!isValidReview(input)) {
+      setMessage("Choisis une note entre 1 et 5 étoiles.");
+      return;
+    }
+    setSending(true);
+    try {
+      await onSubmit(input);
+      setMessage("");
+    } catch {
+      setMessage("Échec de l'enregistrement.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <View style={styles.box}>
+      <Text style={styles.label}>
+        {initial ? "Modifier mon avis" : "Donner mon avis"}
+      </Text>
+      <View style={styles.row}>
+        {SCORES.map((s) => (
+          <Pressable
+            key={s}
+            onPress={() => setScore(s)}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Note ${s} sur ${MAX_SCORE}`}
+          >
+            <Text style={styles.star}>{s <= score ? "★" : "☆"}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextInput
+        value={comment}
+        onChangeText={setComment}
+        placeholder="Mon avis (facultatif)"
+        multiline
+        maxLength={MAX_COMMENT}
+        style={[styles.input, styles.comment]}
+      />
+      <View style={styles.row}>
+        <Pressable
+          onPress={submit}
+          disabled={sending}
+          style={({ pressed }) => [
+            styles.button,
+            (pressed || sending) && styles.pressed,
+          ]}
+        >
+          <Text style={styles.buttonLabel}>Enregistrer</Text>
+        </Pressable>
+        {initial && (
+          <Pressable onPress={onCancel} style={styles.cancel}>
+            <Text style={styles.cancelLabel}>Annuler</Text>
+          </Pressable>
+        )}
+      </View>
+      {message !== "" && <Text style={styles.error}>{message}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: 8, marginBottom: 16 },
+  label: { fontSize: 17, fontWeight: "700", color: "#111827" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 16,
+    backgroundColor: "#FFFFFF",
+  },
+  comment: { minHeight: 80, textAlignVertical: "top" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  star: { fontSize: 28, color: "#B45309" },
+  button: {
+    backgroundColor: "#B45309",
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  pressed: { opacity: 0.7 },
+  buttonLabel: { color: "#FFFFFF", fontWeight: "700" },
+  cancel: { paddingVertical: 10, paddingHorizontal: 8 },
+  cancelLabel: { color: "#6B7280", fontWeight: "700" },
+  error: { color: "#B91C1C" },
+});
