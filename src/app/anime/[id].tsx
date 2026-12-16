@@ -1,3 +1,4 @@
+import { AnimeReviews } from "@/components/anime-reviews";
 import { useAuth } from "@/hooks/use-auth";
 import { Anime } from "@/models/anime";
 import { fetchAnimeById } from "@/services/animeService";
@@ -122,6 +123,8 @@ export default function AnimeDetailScreen() {
 
         <Text style={styles.sectionTitle}>Synopsis</Text>
         <Text style={styles.synopsis}>{anime.synopsis}</Text>
+
+        <AnimeReviews anime={anime} />
       </View>
     </ScrollView>
   );
