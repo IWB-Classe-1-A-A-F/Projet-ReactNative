@@ -1,56 +1,73 @@
-# Welcome to your Expo app 👋
+# AnimeVerse
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application React Native (Expo) pour découvrir des animes, gérer sa watchlist et donner son avis. Fonctionne sur le web et sur Expo Go.
 
-## Get started
+## Parties
 
-1. Install dependencies
+- **A · Catalogue** : API Kitsu, filtres, animes ajoutés.
+- **B · Navigation et compte** : connexion, fiche, watchlist, admin.
+- **C · Données partagées** : Context, Mes avis, avis.
 
+## Lancer le projet
+
+1. Installer les dépendances :
    ```bash
    npm install
    ```
-
-2. Start the app
-
+2. Créer un projet Firebase : activer **Authentication → E-mail/Mot de passe**, créer **Firestore**, puis coller le contenu de `firestore.rules` dans **Firestore → Règles** et publier.
+3. Copier `.env.example` en `.env` et le remplir avec la config Web du projet Firebase (**Paramètres du projet → Vos applications**).
+4. Lancer :
    ```bash
-   npx expo start
+   npx expo start -c
    ```
+   Scanner le QR code avec Expo Go, ou appuyer sur `w` pour le web.
 
-In the output, you'll find options to open the app in a
+## Fonctionnalités
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Inscription, connexion, déconnexion par e-mail.
+- Catalogue Kitsu avec recherche, filtre par format et « Charger plus » ; grille sur ordinateur, liste sur téléphone.
+- Fiche d'un anime avec synopsis, watchlist et avis.
+- Ajout de ses propres animes au catalogue.
+- Watchlist avec 4 statuts (À voir, En cours, Terminé, Abandonné), recherche et filtres.
+- Avis de 1 à 5 étoiles ; onglet « Mes avis » regroupé par note.
+- Mode admin : supprimer un anime ajouté ou un avis, masquer / réafficher un anime Kitsu.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Écrans
 
-## Get a fresh project
+| URL | Écran |
+| --- | --- |
+| `/sign-in`, `/sign-up` | Connexion, inscription |
+| `/` | Accueil (catalogue) |
+| `/watchlist` | Ma watchlist |
+| `/reviews` | Mes avis |
+| `/account` | Compte |
+| `/anime/[id]` | Fiche d'un anime |
+| `/add` | Ajouter un anime |
+| autre | Page introuvable |
 
-When you're ready, run:
+## API et Firebase
 
-```bash
-npm run reset-project
-```
+**API publique :** [Kitsu](https://kitsu.docs.apiary.io/) (`https://kitsu.app/api/edge/anime`), sans clé.
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+| Collection | Id du document | Champs |
+| --- | --- | --- |
+| `customAnimes` (CRUD A) | timestamp | `title`, `format`, `synopsis`, `imageUrl`, `genres`, `episodes`, `score`, `createdBy`, `createdAt` |
+| `watchlist` (CRUD B) | `uid_idAnime` | `IdUser`, `IdJikan`, `status`, `title`, `imageUrl`, `addDate` |
+| `reviews` (CRUD C) | `uid_animeId` | `userId`, `author`, `animeId`, `title`, `score`, `comment`, `createdAt` |
+| `admins` | uid | `role` |
+| `hiddenAnimes` | id Kitsu | `animeId`, `title`, `hiddenBy`, `hiddenAt` |
 
-### Other setup steps
+Pour devenir admin : créer dans `admins` un document dont l'id est son UID.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## useFocusEffect
 
-## Learn more
+Les onglets restent en mémoire quand on en change, donc un `useEffect` ne se relance pas. `useFocusEffect` recharge les données à chaque retour sur l'écran : la watchlist (Accueil et Watchlist), les avis (Mes avis) et les animes masqués (Compte), pour afficher ce qui a été modifié depuis une fiche.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Bonus
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- Mode administrateur.
+- Session conservée entre deux lancements (AsyncStorage).
 
-## Join the community
+## Usage de l'IA
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Nous avons utilisé l'IA (Claude, d'Anthropic) tout au long du projet comme aide pour construire l'application : conception de l'architecture, écriture et correction du code, intégration de Firebase, résolution de bugs et de conflits Git, et rédaction de la documentation. Tout le code a été relu, testé sur le web et sur Expo Go.
